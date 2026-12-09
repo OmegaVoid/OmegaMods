@@ -10,12 +10,30 @@ Instructions for AI agents working in this repository. OmegaMods contains mods f
 
 Consult these before relying on assumptions about the game API, asset formats or mod structure.
 
-## `GAME_PATH` — compiled game libraries
+## `GAME_PATH` — compiled game libraries and JSON assets
 
 `GAME_PATH` is the reference to the compiled Vintage Story game libraries (the game's `.dll`
-assemblies), not to source code. Use it to look up what the base game exposes (types, members,
-behaviors, patch targets), for example by inspecting or decompiling the assemblies. Write any
+assemblies) and the game's JSON assets. It does not contain source code. Use it to look up what
+the base game exposes (types, members, behaviors, patch targets), for example by inspecting or
+decompiling the assemblies, and to read how the base game defines its content. Write any
 decompiler output outside `GAME_PATH`.
+
+Layout:
+
+| Location            | Contents                                                                                   |
+|---------------------|--------------------------------------------------------------------------------------------|
+| `GAME_PATH/`        | Engine and API libraries: `VintagestoryAPI.dll`, `VintagestoryLib.dll`, `Vintagestory.dll`  |
+| `GAME_PATH/Mods/`   | Base game libraries shipped as mods: `VSEssentials.dll`, `VSSurvivalMod.dll`, `VSCreativeMod.dll` |
+| `GAME_PATH/Lib/`    | Third-party dependencies                                                                    |
+| `GAME_PATH/assets/` | Base game JSON assets, by domain: `game`, `survival`, `creative`                            |
+
+- Some base game libraries are in `GAME_PATH/Mods/`, not in the root. Most gameplay code (blocks,
+  items, entities, behaviors, systems) is in `VSSurvivalMod.dll` and `VSEssentials.dll`. Search
+  there too when a type is not in the root libraries.
+- `GAME_PATH/assets/` holds the JSON definitions of the base game (block types, item types,
+  entities, recipes, shapes, lang files, patches). Use them as the reference for asset formats
+  and as targets for JSON patches.
+- `GAME_PATH/Mods/` is not a place for this repository's mods. Never put build output there.
 
 - `GAME_PATH` is an **environment variable**. Its value is user specific and is **not** stored in
   this repository. Every user must assign it on their own machine.
