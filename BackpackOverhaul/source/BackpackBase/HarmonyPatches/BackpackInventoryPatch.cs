@@ -1,4 +1,5 @@
-﻿using HarmonyLib;
+﻿using BackpackOverhaul.Attachments;
+using HarmonyLib;
 using JetBrains.Annotations;
 using Vintagestory.API.Common;
 using Vintagestory.Common;

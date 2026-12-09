@@ -1,4 +1,6 @@
 {
   "game:tabname-backpackoverhaul": "Backpack Overhaul",
-  "item-mybag": "My Bag"
+  "item-mybag": "My Bag",
+  "charactertab-attachments": "Attachments",
+  "attachments-none": "No backpack attachments. Wear a backpack base and put attachments into it."
 }
