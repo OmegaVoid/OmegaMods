@@ -10,6 +10,18 @@ Instructions for AI agents working in this repository. OmegaMods contains mods f
 
 Consult these before relying on assumptions about the game API, asset formats or mod structure.
 
+## InsanityLib — important dependency
+
+Both mods in this repository (`BackpackOverhaul` and `Thaumaturgy`) depend on InsanityLib. It is
+used to simplify mod configuration, so treat it as a core dependency.
+
+- **Wiki:** https://github.com/InsanityGod/InsanityLib/wiki
+- **Repository:** https://github.com/InsanityGod/InsanityLib
+
+Consult the wiki before adding or changing mod configuration. Use InsanityLib's configuration
+features instead of writing custom config loading code. Read the repository source when the wiki
+does not cover a detail.
+
 ## `GAME_PATH` — compiled game libraries and JSON assets
 
 `GAME_PATH` is the reference to the compiled Vintage Story game libraries (the game's `.dll`
