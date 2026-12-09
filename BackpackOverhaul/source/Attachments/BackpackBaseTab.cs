@@ -7,30 +7,24 @@ using Vintagestory.API.MathTools;
 namespace BackpackOverhaul.Attachments;
 
 /// <summary>
-/// The "Attachments" tab of the character dialog. It shows the content slots of every attachment in the worn
-/// backpack bases, one titled slot grid per attachment.
-/// <para>
-/// The tab is in the character dialog because that is the only player dialog with a tab interface for mods.
-/// The survival inventory dialog has no tabs.
-/// </para>
+/// The "Backpack" tab of the character dialog. It shows the content slots of every worn backpack base, which are the
+/// slots that attachments are put into. The inventory dialog hides these slots (see <see cref="InventoryDialogPatch"/>).
 /// </summary>
-public sealed class AttachmentTab(ICoreClientAPI capi, AttachmentModSystem system)
+public sealed class BackpackBaseTab(ICoreClientAPI capi)
 {
     private const string ComposerKey = "playercharacter";
-    private const string ScrollbarKey = "backpackoverhaul-attachments-scrollbar";
+    private const string ScrollbarKey = "backpackoverhaul-backpack-scrollbar";
+    private const string GridKeyPrefix = "backpackoverhaul-backpack-";
     private const double TopOffset = 25;
-    private const double TitleHeight = 24;
-    private const double GroupSpacing = 10;
     private const double ScrollbarWidth = 20;
     private const double FallbackWidth = 385;
     private const double FallbackHeight = 300;
-
-    private static readonly double SlotPitch = GuiElementPassiveItemSlot.unscaledSlotSize + GuiElementItemSlotGridBase.unscaledSlotPadding;
 
     private GuiDialogCharacterBase? _dialog;
     private int _tabIndex = -1;
     private bool _active;
     private ElementBounds? _contentBounds;
+    private int _groupCount;
     private double _clipHeight;
     private double _contentHeight;
 
@@ -44,16 +38,15 @@ public sealed class AttachmentTab(ICoreClientAPI capi, AttachmentModSystem syste
 
         _dialog = found;
         _tabIndex = found.Tabs.Count;
-        found.Tabs.Add(new GuiTab { Name = Lang.Get("backpackoverhaul:charactertab-attachments"), DataInt = _tabIndex });
+        found.Tabs.Add(new GuiTab { Name = Lang.Get("backpackoverhaul:charactertab-backpack"), DataInt = _tabIndex });
         found.RenderTabHandlers.Add(Compose);
         found.TabClicked += index => _active = index == _tabIndex;
         found.ComposeExtraGuis += OnComposed;
-        // The dialog returns to its first tab when it is closed.
-        found.OnClosed += () => _active = false;
+        found.OnClosed += OnClosed;
     }
 
     /// <summary>
-    /// Rebuilds the tab if it is visible. Called when the set of attachments changed, which replaces all slots.
+    /// Rebuilds the tab if it is visible. Called when the worn bags changed, which changes the slots to show.
     /// </summary>
     public void OnLayoutChanged()
     {
@@ -66,42 +59,34 @@ public sealed class AttachmentTab(ICoreClientAPI capi, AttachmentModSystem syste
     {
         (double width, double height) = GetTabSize();
         _contentBounds = null;
+        _groupCount = 0;
 
-        AttachmentInventory? inventory = system.ClientInventory;
-        if (inventory == null || inventory.Groups.Count == 0)
+        IInventory? backpack = capi.World.Player.InventoryManager.GetOwnInventory("backpack");
+        List<SlotGroup> groups = backpack == null ? [] : SlotGroups.BackpackBaseGroups(backpack);
+        if (groups.Count == 0)
         {
-            composer.AddStaticText(Lang.Get("backpackoverhaul:attachments-none"), CairoFont.WhiteSmallText(), ElementBounds.Fixed(0, TopOffset, width, 40));
+            composer.AddStaticText(Lang.Get("backpackoverhaul:backpack-none"), CairoFont.WhiteSmallText(), ElementBounds.Fixed(0, TopOffset, width, 40));
             return;
         }
 
         double gridWidth = width - ScrollbarWidth - 5;
-        int columns = Math.Max(1, (int)(gridWidth / SlotPitch));
+        int columns = Math.Max(1, (int)(gridWidth / SlotGroups.SlotPitch));
         _clipHeight = height - TopOffset;
 
         ElementBounds clipBounds = ElementBounds.Fixed(0, TopOffset, gridWidth, _clipHeight);
         // All titles and slot grids are children of these bounds. Scrolling moves only these bounds.
-        ElementBounds contentBounds = ElementBounds.Fixed(0, TopOffset, gridWidth, 0);
+        // The bounds are relative to the clip area, because the clip area is the parent of everything inside it.
+        ElementBounds contentBounds = ElementBounds.Fixed(0, 0, gridWidth, 0);
         ElementBounds scrollbarBounds = ElementBounds.Fixed(gridWidth + 5, TopOffset, ScrollbarWidth, _clipHeight);
 
         composer.BeginClip(clipBounds).BeginChildElements(contentBounds);
-        double y = 0;
-        for (int i = 0; i < inventory.Groups.Count; i++)
-        {
-            AttachmentGroup group = inventory.Groups[i];
-            int rows = (group.SlotCount + columns - 1) / columns;
-            // A static text is drawn once into the dialog background, so it would neither scroll nor be clipped.
-            composer.AddDynamicText(group.Stack.GetName(), CairoFont.WhiteSmallText(), ElementBounds.Fixed(0, y, gridWidth, TitleHeight));
-            y += TitleHeight;
-            int[] slotIds = Enumerable.Range(group.FirstSlotId, group.SlotCount).ToArray();
-            composer.AddItemSlotGrid(inventory.Inventory, SendPacket, columns, slotIds, ElementBounds.Fixed(0, y, columns * SlotPitch, rows * SlotPitch), "backpackoverhaul-attachment-" + i);
-            y += rows * SlotPitch + GroupSpacing;
-        }
+        _contentHeight = SlotGroups.Compose(composer, groups, columns, gridWidth, SendPacket, GridKeyPrefix);
         composer.EndChildElements().EndClip();
         composer.AddVerticalScrollbar(OnScroll, scrollbarBounds, ScrollbarKey);
 
-        _contentHeight = y;
-        contentBounds.fixedHeight = y;
+        contentBounds.fixedHeight = _contentHeight;
         _contentBounds = contentBounds;
+        _groupCount = groups.Count;
     }
 
     private void OnComposed()
@@ -114,8 +99,15 @@ public sealed class AttachmentTab(ICoreClientAPI capi, AttachmentModSystem syste
     private void OnScroll(float value)
     {
         if (_contentBounds == null) return;
-        _contentBounds.fixedY = TopOffset - value;
+        _contentBounds.fixedY = -value;
         _contentBounds.CalcWorldBounds();
+    }
+
+    private void OnClosed()
+    {
+        if (_active) SlotGroups.NotifyClosed(_dialog?.Composers[ComposerKey], _groupCount, GridKeyPrefix, capi);
+        // The dialog returns to its first tab when it is closed.
+        _active = false;
     }
 
     private (double Width, double Height) GetTabSize()
