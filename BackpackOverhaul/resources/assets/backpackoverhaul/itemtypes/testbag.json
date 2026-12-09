@@ -4,9 +4,8 @@
 	tags: [ "backpack-attachment" ],
 	shape: { base: "item/testbag" },
 	behaviors: [
-		{ name: "GroundStorable", properties: { layout: "SingleCenter", collisionBox: { x1: 0.25, y1: 0, z1: 0.25, x2: 0.75, y2: 0.375, z2: 0.75 }}},
-		{ name: "backpackoverhaul:HeldBackpackAttachment" },
-		{ name: "GroundStoredHeldBag", properties: {dialogTitleLangCode: "miningbagcontents"}}
+        { name: "GroundStorable", properties: { layout: "SingleCenter", collisionBox: { x1: 0.25, y1: 0, z1: 0.25, x2: 0.75, y2: 0.375, z2: 0.75 }}},
+        { name: "PlayerInventoryLib:BackpackBehavior", properties: { slotGroups: { backpack: { number: 18, tags: ["tool-knife", "tool-axe"] } } }},
 	],
 	textures: {
 		linen: { base: "game:item/bag/miningbag/linen" },
@@ -33,10 +32,6 @@
 		scale: 2.5
 	},
 	attributes: {
-      attachableToEntity: {
-        categoryCode: "backpackAttachment",
-        attachedShape: { base: "item/testbag-attached" },
-      },
       backpack: {
           quantitySlots: 12,
           storageTags: ["tool-knife", "tool-axe"],

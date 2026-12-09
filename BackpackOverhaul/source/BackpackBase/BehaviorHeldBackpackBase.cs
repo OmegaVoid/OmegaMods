@@ -48,5 +48,12 @@ namespace BackpackOverhaul.BackpackBase
         {
             return bagStack.ItemAttributes["backpack"]["storageTags"].AsObject<TagSet>();
         }
+        // { name: "GroundStorable", properties: { layout: "SingleCenter", collisionBox: { x1: 0.25, y1: 0, z1: 0.25, x2: 0.75, y2: 0.375, z2: 0.75 }}},
+        // { name: "backpackoverhaul:HeldBackpackAttachment" },
+        // { name: "GroundStoredHeldBag", properties: {dialogTitleLangCode: "miningbagcontents"}}
+        // attachableToEntity: {
+        //     categoryCode: "backpackAttachment",
+        //     attachedShape: { base: "item/testbag-attached" },
+        // },
     }
 }
