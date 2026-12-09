@@ -1,6 +1,7 @@
 bin/
 obj/
 /packages/
+.omc/
 riderModule.iml
 /_ReSharper.Caches/### VisualStudioCode template
 .vscode/*
