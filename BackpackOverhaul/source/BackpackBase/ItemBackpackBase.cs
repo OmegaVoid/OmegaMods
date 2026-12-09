@@ -1,5 +1,4 @@
-﻿using PlayerInventoryLib;
-using Vintagestory.API.Client;
+﻿using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
 using Vintagestory.GameContent;
@@ -30,14 +29,9 @@ namespace BackpackOverhaul.BackpackBase
             Shape? shape = _baseShape?.Clone();
             IDictionary<string, CompositeTexture> collectedTextures = this.Textures;
             ITextureAtlasAPI? targetAtlas = (Api as ICoreClientAPI)?.ItemTextureAtlas;
-            List<ItemSlot> slots = [];
-            for (int n = 0; n < 9; n++)
-            {
-                if((targetEntity as EntityPlayer)?.Player.InventoryManager.Inventories.Values.OfType<BackpackInventory>().First().GetSlotByBackpackSlotId("vanilla@self0@" + n, out var slot) == true) slots.Add( slot);
-            }
-            var stacks = slots.Select(slot => slot.Itemstack).ToArray();
-            // ItemStack?[]? stacks = this.GetCollectibleBehavior<CollectibleBehaviorHeldBackpackBase>(false)?.GetContents(itemStack, Api.World);
-            if (attachedShape != null && targetAtlas != null) //&& stacks != null)
+            // The vanilla backpack inventory writes every content change into the bag stack, so the stack is the source of truth.
+            ItemStack?[]? stacks = this.GetCollectibleBehavior<CollectibleBehaviorHeldBackpackBase>(false)?.GetContents(itemStack, Api.World);
+            if (attachedShape != null && targetAtlas != null && stacks != null)
                 foreach (ItemStack? stack in stacks)
                 {
                     string childPath = stack?.Item.Attributes["backpack"]["attachedShape"].AsObject<CompositeShape>(null, stack.Item.Code.Domain)?.Base.CopyWithPathPrefixAndAppendixOnce("shapes/", ".json") ?? "";
